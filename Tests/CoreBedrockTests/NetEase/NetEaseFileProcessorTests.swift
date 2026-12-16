@@ -16,7 +16,7 @@ struct NetEaseFileProcessorTests {
     }
 
     @Test(.withEmptyDirectory)
-    func findManifestFileNotFoundError() throws {
+    func findManifestFileNotFoundError() {
         let directoryPath = EmptyDirectoryTrait.Context.directoryPath
         #expect(throws: NetEaseError.manifestFileNotFound) {
             try NetEaseFileProcessor.findManifestFile(in: directoryPath)
@@ -24,7 +24,7 @@ struct NetEaseFileProcessorTests {
     }
 
     @Test(.withEmptyDirectory)
-    func findManifestFileDbNotFoundError() throws {
+    func findManifestFileDbNotFoundError() {
         let directoryPath = EmptyDirectoryTrait.Context.directoryPath
         let nonExistentPath = "\(directoryPath)/does-not-exist"
         #expect(throws: NetEaseError.dbNotFound(nonExistentPath)) {
@@ -119,7 +119,7 @@ struct NetEaseFileProcessorTests {
     }
 
     @Test(.withEmptyDirectory)
-    func processFilesDbNotFoundError() throws {
+    func processFilesDbNotFoundError() {
         let directoryPath = EmptyDirectoryTrait.Context.directoryPath
         let nonExistentPath = "\(directoryPath)/does-not-exist"
 
@@ -195,7 +195,7 @@ struct NetEaseFileProcessorTests {
     }
 
     @Test(.withTemporaryNetEaseWorld)
-    func processFilesTransformError() throws {
+    func processFilesTransformError() {
         let worldDirPath = TemporaryNetEaseWorldTrait.Context.worldDirPath
         let dbDirPath = "\(worldDirPath)/db"
 

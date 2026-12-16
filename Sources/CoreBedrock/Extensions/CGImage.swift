@@ -14,8 +14,9 @@ public extension CGImage {
     /// - Parameter url: the url of a png file
     /// - Returns: CGImage
     static func loadPNG(url: URL) -> CGImage? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        guard let cgProvider = CGDataProvider(data: data as CFData) else { return nil }
+        guard let data = try? Data(contentsOf: url),
+              let cgProvider = CGDataProvider(data: data as CFData)
+        else { return nil }
 
         return CGImage(
             pngDataProviderSource: cgProvider,
@@ -28,8 +29,9 @@ public extension CGImage {
     // swiftlint:enable line_length
 
     static func loadJPG(url: URL) -> CGImage? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        guard let cgProvider = CGDataProvider(data: data as CFData) else { return nil }
+        guard let data = try? Data(contentsOf: url),
+              let cgProvider = CGDataProvider(data: data as CFData)
+        else { return nil }
 
         return CGImage(
             jpegDataProviderSource: cgProvider,

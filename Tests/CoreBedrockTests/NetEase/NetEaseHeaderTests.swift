@@ -99,7 +99,7 @@ struct NetEaseHeaderTests {
     }
 
     @Test
-    func validateExpectingBedrockCurrentFileButAlreadyEncrypted() throws {
+    func validateExpectingBedrockCurrentFileButAlreadyEncrypted() {
         let encryptedData = Data([0x80, 0x1D, 0x30, 0x01, 0x12, 0x34])
 
         #expect(throws: NetEaseError.alreadyEncrypted) {
@@ -115,7 +115,7 @@ struct NetEaseHeaderTests {
     }
 
     @Test
-    func validateExpectingNetEaseEncryptedButAlreadyDecrypted() throws {
+    func validateExpectingNetEaseEncryptedButAlreadyDecrypted() {
         let bedrockData = Data([0x4D, 0x41, 0x4E, 0x49, 0x56, 0x78])
 
         #expect(throws: NetEaseError.alreadyDecrypted) {
@@ -124,7 +124,7 @@ struct NetEaseHeaderTests {
     }
 
     @Test
-    func validateWithInvalidHeader() throws {
+    func validateWithInvalidHeader() {
         let invalidData = Data([0x12, 0x34, 0x56, 0x78])
 
         #expect(throws: NetEaseError.invalidHeader) {
@@ -137,7 +137,7 @@ struct NetEaseHeaderTests {
     }
 
     @Test
-    func validateWithShortData() throws {
+    func validateWithShortData() {
         let shortData = Data([0x12, 0x34])
 
         #expect(throws: NetEaseError.invalidHeader) {

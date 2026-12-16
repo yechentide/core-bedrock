@@ -213,7 +213,7 @@ public final class ListTag: NBT {
         if newTag.name != nil {
             throw CBStreamError.argumentError("Named tag given. A list may only contain unnamed tags.")
         }
-        if self.listType != .unknown && newTag.tagType != self.listType {
+        if self.listType != .unknown, newTag.tagType != self.listType {
             throw CBStreamError.argumentError("Items in this list must be of type \(self.listType). Given type: \(newTag.tagType).", "newTag")
         }
         if index < 0 || index > self._tags.count {

@@ -35,7 +35,7 @@ struct NetEaseNBTTransformTests {
     }
 
     @Test
-    func patchDecodedPlayerDataWithInvalidNBTNoSignature() throws {
+    func patchDecodedPlayerDataWithInvalidNBTNoSignature() {
         // Create invalid NBT data without the signature
         let invalidNBTData = Data([0xFF, 0xFE, 0xFD])
         #expect {
@@ -110,7 +110,7 @@ struct NetEaseNBTTransformTests {
     }
 
     @Test
-    func partialSignatureMatch() throws {
+    func partialSignatureMatch() {
         // Test with data that has partial signature match but not complete
         let partialSignature = Data([NetEaseConstants.stringTagByte, 0x0A, 0x00]) // Missing most of signature
         let testData = Data([0x01, 0x02]) + partialSignature + Data([0x03, 0x04])

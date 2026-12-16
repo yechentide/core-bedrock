@@ -10,7 +10,7 @@ import Testing
 
 struct LevelDBBridgeTests {
     @Test(.withEmptyDirectory)
-    func throwsWhenTryingToOpenNonDbDirectoryAndCreateIfMissingIsFalse() throws {
+    func throwsWhenTryingToOpenNonDbDirectoryAndCreateIfMissingIsFalse() {
         let directoryPath = EmptyDirectoryTrait.Context.directoryPath
         #expect {
             _ = try LevelDBBridge(dbPath: directoryPath, createIfMissing: false)
@@ -21,7 +21,7 @@ struct LevelDBBridgeTests {
     }
 
     @Test(.withEmptyDirectory)
-    func throwsWhenParentDirectoryDoesNotExist() throws {
+    func throwsWhenParentDirectoryDoesNotExist() {
         let directoryPath = EmptyDirectoryTrait.Context.directoryPath + "/NonExistentDir/db"
         #expect {
             _ = try LevelDBBridge(dbPath: directoryPath, createIfMissing: true)

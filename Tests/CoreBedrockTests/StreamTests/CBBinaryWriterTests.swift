@@ -138,7 +138,7 @@ struct CBBinaryWriterTests {
     }
 
     @Test
-    func writeNBTStringTooLong() throws {
+    func writeNBTStringTooLong() {
         let writer = CBBinaryWriter()
         let longString = String(repeating: "a", count: Int(UInt16.max) + 1)
         #expect(throws: CBStreamError.argumentOutOfRange("value", "String too long").self) {

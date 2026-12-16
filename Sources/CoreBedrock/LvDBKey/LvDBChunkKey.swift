@@ -31,11 +31,8 @@ struct LvDBChunkKey: Sendable, Hashable {
               LvDBKey.parseRealmsStoriesDataKey(data: data) == nil,
               LvDBKey.parsePositionTrackKey(data: data) == nil,
               LvDBKey.parseTickingAreaKey(data: data) == nil,
-              LvDBKey.parseChunkLoadedRequestKey(data: data) == nil
-        else {
-            return nil
-        }
-        guard [9, 10, 13, 14].contains(data.count),
+              LvDBKey.parseChunkLoadedRequestKey(data: data) == nil,
+              [9, 10, 13, 14].contains(data.count),
               let x = data[0..<4].int32,
               let z = data[4..<8].int32
         else {

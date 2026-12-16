@@ -50,11 +50,8 @@ public extension KeyValueStore {
                   chunkKey.dimension == dimension,
                   chunkKey.tag == LvDBChunkKeyType.chunkVersion.rawValue ||
                   chunkKey.tag == LvDBChunkKeyType.legacyChunkVersion.rawValue ||
-                  chunkKey.tag == LvDBChunkKeyType.legacyTerrain.rawValue
-            else {
-                continue
-            }
-            guard seen.insert(.init(x: chunkKey.x, z: chunkKey.z)).inserted else {
+                  chunkKey.tag == LvDBChunkKeyType.legacyTerrain.rawValue,
+                  seen.insert(.init(x: chunkKey.x, z: chunkKey.z)).inserted else {
                 continue
             }
 

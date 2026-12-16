@@ -42,10 +42,8 @@ public struct MCWorldMeta: @unchecked Sendable {
 
         let nameFileURL = MCDir.generateURL(for: .worldName, in: dirURL)
         let nameFilePath = MCDir.generatePath(for: .worldName, in: dirURL)
-        if FileManager.default.fileExists(atPath: nameFilePath) {
-            if let worldName {
-                try worldName.write(to: nameFileURL, atomically: true, encoding: .utf8)
-            }
+        if FileManager.default.fileExists(atPath: nameFilePath), let worldName {
+            try worldName.write(to: nameFileURL, atomically: true, encoding: .utf8)
         }
     }
 

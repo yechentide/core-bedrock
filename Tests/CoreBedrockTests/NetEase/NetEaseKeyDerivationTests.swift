@@ -99,7 +99,7 @@ struct NetEaseKeyDerivationTests {
     }
 
     @Test(.withTemporaryNetEaseWorld)
-    func deriveKeyWithInvalidCurrentFileData() throws {
+    func deriveKeyWithInvalidCurrentFileData() {
         let worldDirPath = TemporaryNetEaseWorldTrait.Context.worldDirPath
         let dbDirPath = "\(worldDirPath)/db"
 
@@ -113,7 +113,7 @@ struct NetEaseKeyDerivationTests {
     }
 
     @Test(.withTemporaryNetEaseWorld)
-    func deriveKeyWithKeyVerificationFailure() throws {
+    func deriveKeyWithKeyVerificationFailure() {
         let worldDirPath = TemporaryNetEaseWorldTrait.Context.worldDirPath
         let dbDirPath = "\(worldDirPath)/db"
 
@@ -137,7 +137,7 @@ struct NetEaseKeyDerivationTests {
     }
 
     @Test(.withEmptyDirectory)
-    func deriveKeyWithNonexistentDbDir() throws {
+    func deriveKeyWithNonexistentDbDir() {
         let directoryPath = EmptyDirectoryTrait.Context.directoryPath
         let nonExistentPath = "\(directoryPath)/does-not-exist"
         let header = NetEaseHeader.bedrockCurrentFile.data
@@ -150,7 +150,7 @@ struct NetEaseKeyDerivationTests {
     }
 
     @Test(.withEmptyDirectory)
-    func deriveKeyWithEmptyDbDir() throws {
+    func deriveKeyWithEmptyDbDir() {
         let directoryPath = EmptyDirectoryTrait.Context.directoryPath
 
         let header = NetEaseHeader.bedrockCurrentFile.data
