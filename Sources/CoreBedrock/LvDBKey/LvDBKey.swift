@@ -276,7 +276,7 @@ public extension LvDBKey {
         switch self {
         case let .subChunk(_, _, _, subChunkType, _):
             switch subChunkType {
-            case .blockEntity, .entity, .pendingTicks, .randomTicks, .biomeState:
+            case .blockEntity, .entity, .pendingTicks, .randomTicks:
                 true
             default:
                 false
@@ -286,7 +286,7 @@ public extension LvDBKey {
             case .localPlayer, .autonomousEntities, .biomeData,
                  .levelChunkMetaDataDictionary, .mobevents,
                  .overworld, .nether, .theEnd, .schedulerWT, .scoreboard,
-                 .dynamicProperties, .worldClocks:
+                 .dynamicProperties, .worldClocks, .portals, .dimension0, .mVillages, .legacyVillages:
                 true
             default:
                 false

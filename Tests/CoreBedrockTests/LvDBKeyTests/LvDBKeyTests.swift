@@ -100,6 +100,22 @@ struct LvDBKeyTests {
         #expect(villageKey.isNBTKey == true)
     }
 
+    @Test(arguments: ["portals", "dimension0", "mVillages", "villages"])
+    func recognizesSingleCompoundKeys(_ rawKey: String) {
+        let key = LvDBKey.parse(data: Data(rawKey.utf8))
+        #expect(key.isNBTKey)
+        #expect(!key.isCompoundListKey)
+    }
+
+    @Test
+    func biomeStateIsNotNBT() {
+        let rawKey = Data([0, 0, 0, 0, 0, 0, 0, 0, 0x35])
+        let key = LvDBKey.parse(data: rawKey)
+        #expect(key == .subChunk(0, 0, .overworld, .biomeState, nil))
+        #expect(!key.isNBTKey)
+        #expect(!key.isCompoundListKey)
+    }
+
     /// Test isCompoundListKey property
     @Test
     func testIsCompoundListKey() {
