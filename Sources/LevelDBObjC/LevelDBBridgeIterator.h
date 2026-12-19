@@ -13,17 +13,17 @@
 
 @property (nonatomic,readonly) BOOL isDestroyed;
 
-- (id)initFromIterator:(void *)dbIterator parentDB:(LevelDBBridge *)parentDB;
+- (nonnull id)initFromIterator:(void * _Nonnull)dbIterator parentDB:(nonnull LevelDBBridge *)parentDB;
 - (void)destroy;
 
 - (void)seekToFirst;
 - (void)seekToLast;
-- (void)seek:(NSData *)key;
+- (void)seek:(nonnull NSData *)key;
 - (void)next;
 - (void)prev;
 - (BOOL)valid;
-- (NSData *)key;
-- (NSData *)value;
+- (nullable NSData *)key;
+- (nullable NSData *)value;
 
 @end
 
