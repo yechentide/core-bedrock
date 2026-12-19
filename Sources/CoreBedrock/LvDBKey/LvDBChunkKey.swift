@@ -22,7 +22,7 @@ struct LvDBChunkKey: Sendable, Hashable {
         // Classify known non-chunk keys first to avoid destructive callers
         // treating them as chunk records.
         guard LvDBKey.parseStringKey(data: data) == nil,
-              LvDBKey.parsePlayerKey(data: data) == nil,
+              LvDBKey.parseRemotePlayerKey(data: data) == nil,
               LvDBKey.parseMapKey(data: data) == nil,
               LvDBKey.parseVillageKey(data: data) == nil,
               LvDBKey.parseStructureKey(data: data) == nil,

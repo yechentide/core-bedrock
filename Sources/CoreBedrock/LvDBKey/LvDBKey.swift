@@ -10,7 +10,7 @@ import OSLog
 public enum LvDBKey: Sendable, Hashable {
     case subChunk(Int32, Int32, MCDimension, LvDBChunkKeyType, Int8!)
     case string(LvDBStringKeyType)       // "\(key string)"
-    case player(String, String)          // "\(type)\(id)"
+    case remotePlayer(String, String)    // "player_\(id)" or "player_\(type)_\(id)"
     case map(Int64)                      // "map_\(id)"
     case village(String, String, String) // "VILLAGE_\(Overworld)_\(id)_\(type)"
     case legacyVillage(String, String)   // "VILLAGE_\(id)_\(type)"
@@ -44,7 +44,7 @@ public extension LvDBKey {
     ///   - player_AAAAAAAA-1b0c-31c2-995a-XXXXXXXXXXXX
     ///   - player_BBBBBBBB-48be-3f36-a7fd-XXXXXXXXXXXX
     ///   - player_server_CCCCCCCC-6a84-4337-83f4-XXXXXXXXXXXX
-    static func parsePlayerKey(data: Data) -> Self? {
+    static func parseRemotePlayerKey(data: Data) -> Self? {
         let prefix = "player_"
         guard data.count > prefix.count,
               prefix == String(data: data[..<prefix.count], encoding: .utf8),
@@ -55,10 +55,10 @@ public extension LvDBKey {
 
         let parts = keyString.split(separator: "_")
         if parts.count == 1 {
-            return Self.player("", "\(parts[0])")
+            return Self.remotePlayer("", "\(parts[0])")
         }
         if parts.count == 2 {
-            return Self.player("\(parts[0])", "\(parts[1])")
+            return Self.remotePlayer("\(parts[0])", "\(parts[1])")
         }
         return nil
     }
@@ -253,7 +253,7 @@ public extension LvDBKey {
     static func parse(data: Data) -> Self {
         let parsers: [(Data) -> Self?] = [
             Self.parseStringKey,
-            Self.parsePlayerKey,
+            Self.parseRemotePlayerKey,
             Self.parseMapKey,
             Self.parseVillageKey,
             Self.parseStructureKey,
@@ -291,7 +291,7 @@ public extension LvDBKey {
             default:
                 false
             }
-        case .player, .map, .village, .legacyVillage, .structure, .actorprefix,
+        case .remotePlayer, .map, .village, .legacyVillage, .structure, .actorprefix,
              .positionTrack, .positionTrackLastID:
             true
         case .tickingArea, .chunkLoadedRequest:
@@ -325,7 +325,7 @@ public extension LvDBKey {
             return keyData
         case let .string(t):
             return t.rawValue.data(using: .utf8)!
-        case let .player(type, id):
+        case let .remotePlayer(type, id):
             if type.isEmpty {
                 return Data("player_\(id)".utf8)
             }

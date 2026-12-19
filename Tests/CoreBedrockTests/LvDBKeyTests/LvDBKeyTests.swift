@@ -148,6 +148,19 @@ struct LvDBKeyTests {
         #expect(LvDBKey.parse(data: structure).data == structure)
     }
 
+    @Test(arguments: ["", "server"])
+    func recognizesRemotePlayerKey(type: String) {
+        let id = "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"
+        let key = type.isEmpty ? "player_\(id)" : "player_\(type)_\(id)"
+        let bytes = Data(key.utf8)
+        let expected = LvDBKey.remotePlayer(type, id)
+
+        #expect(LvDBKey.parseRemotePlayerKey(data: bytes) == expected)
+        #expect(LvDBKey.parse(data: bytes) == expected)
+        #expect(expected.data == bytes)
+        #expect(expected.isNBTKey)
+    }
+
     /// Test keyData generation
     @Test
     func keyDataGeneration() {
