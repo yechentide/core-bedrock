@@ -41,8 +41,8 @@ struct ChunkDeletionTests {
         case withinRange, outsideRange, matching, all
     }
 
-    @Test
-    func deletingChunkRemovesActorsReferencedByDigp() async throws {
+    @Test(arguments: DeletionScope.allCases)
+    func deletingChunkRemovesDigpButPreservesActorRecords(scope: DeletionScope) async throws {
         let path = FileManager.default.temporaryDirectory
             .appendingPathComponent("chunk-actor-deletion-\(UUID().uuidString)").path
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -51,18 +51,37 @@ struct ChunkDeletionTests {
 
         let x: Int32 = 7
         let z: Int32 = 9
-        let actorID = Data([0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88])
+        let sharedID = Data(repeating: 0x11, count: 8)
+        let otherID = Data(repeating: 0x22, count: 8)
         let digp = LvDBKeyFactory.makeDigpKey(x: x, z: z, dimension: .overworld)
-        let actor = LvDBKeyFactory.makeActorKey(id: actorID)
-        try db.putData(actorID, forKey: digp)
-        try db.putData(Data([0x0A]), forKey: actor)
+        let distantDigp = LvDBKeyFactory.makeDigpKey(x: 100, z: 100, dimension: .overworld)
+        let netherDigp = LvDBKeyFactory.makeDigpKey(x: x, z: z, dimension: .theNether)
+        let sharedActor = LvDBKeyFactory.makeActorKey(id: sharedID)
+        let otherActor = LvDBKeyFactory.makeActorKey(id: otherID)
+        let actorData = Data([0x0A, 0x00, 0x00, 0x00])
+        try db.putData(sharedID + otherID, forKey: digp)
+        try db.putData(sharedID, forKey: distantDigp)
+        try db.putData(sharedID, forKey: netherDigp)
+        try db.putData(actorData, forKey: sharedActor)
+        try db.putData(actorData, forKey: otherActor)
 
-        for try await _ in db.deleteChunksWithinRange(
-            in: .overworld, fromChunkX: x, fromChunkZ: z, toChunkX: x, toChunkZ: z
-        ) {}
+        let events = switch scope {
+        case .withinRange:
+            db.deleteChunksWithinRange(in: .overworld, fromChunkX: x, fromChunkZ: z, toChunkX: x, toChunkZ: z)
+        case .outsideRange:
+            db.deleteChunksOutsideRange(in: .overworld, fromChunkX: 100, fromChunkZ: 100, toChunkX: 100, toChunkZ: 100)
+        case .matching:
+            db.deleteChunks(in: .overworld, matching: { $0 == x && $1 == z })
+        case .all:
+            db.deleteAllChunks(in: .overworld)
+        }
+        for try await _ in events {}
 
         #expect(!db.containsKey(digp))
-        #expect(!db.containsKey(actor))
+        #expect(db.containsKey(distantDigp) == (scope != .all))
+        #expect(try db.data(forKey: netherDigp) == sharedID)
+        #expect(try db.data(forKey: sharedActor) == actorData)
+        #expect(try db.data(forKey: otherActor) == actorData)
     }
 
     @Test(arguments: DeletionScope.allCases)

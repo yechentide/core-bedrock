@@ -106,7 +106,7 @@ public extension KeyValueStore {
 
             statistics.scannedKeyCount += 1
 
-            autoreleasepool { [batch, iter] in
+            autoreleasepool { [batch] in
                 if let chunkKey = LvDBChunkKey(data: key),
                    chunkKey.dimension == dimension,
                    shouldDelete(chunkKey.x, chunkKey.z) {
@@ -118,17 +118,15 @@ public extension KeyValueStore {
                     statistics.processedChunkCoords.insert(coord)
                     statistics.processedKeyCount += 1
                 }
-                let lvdbKey = LvDBKey.parse(data: key)
-                if case let LvDBKey.digp(chunkX, chunkZ, d) = lvdbKey,
+                if case let .digp(chunkX, chunkZ, d)? = LvDBKey.parseDigpKey(data: key),
                    d == dimension,
                    shouldDelete(chunkX, chunkZ) {
                     let coord = ChunkCoordKey(x: chunkX, z: chunkZ)
+                    // Actor records are not chunk-owned; other digests may still reference them.
+                    batch.remove(key)
                     statistics.seenChunkCoords.insert(coord)
                     statistics.processedChunkCoords.insert(coord)
-                    let counts = self.removeDigpAndActorKeys(
-                        digpKey: key, digpData: iter.currentValue, batch: batch
-                    )
-                    statistics.processedKeyCount += counts.processed
+                    statistics.processedKeyCount += 1
                 }
             }
 
@@ -203,12 +201,12 @@ public extension KeyValueStore {
                 let coord = ChunkCoordKey(x: x, z: z)
                 statistics.seenChunkCoords.insert(coord)
 
-                let counts = try autoreleasepool {
+                let count = try autoreleasepool {
                     try self.removeChunk(x: x, z: z, dimension: dimension, batch: batch)
                 }
-                statistics.scannedKeyCount += counts.scanned
-                statistics.processedKeyCount += counts.processed
-                if counts.scanned > 0 {
+                statistics.scannedKeyCount += count
+                statistics.processedKeyCount += count
+                if count > 0 {
                     statistics.processedChunkCoords.insert(coord)
                 }
 
@@ -294,16 +292,13 @@ public extension KeyValueStore {
                 statistics.processedChunkCoords.insert(coord)
                 statistics.processedKeyCount += 1
             }
-            let lvdbKey = LvDBKey.parse(data: key)
-            if case let LvDBKey.digp(cx, cz, d) = lvdbKey,
+            if case let .digp(cx, cz, d)? = LvDBKey.parseDigpKey(data: key),
                d == dimension, !xRange.contains(cx) || !zRange.contains(cz) {
                 let coord = ChunkCoordKey(x: cx, z: cz)
+                batch.remove(key)
                 statistics.seenChunkCoords.insert(coord)
                 statistics.processedChunkCoords.insert(coord)
-                let counts = self.removeDigpAndActorKeys(
-                    digpKey: key, digpData: iter.currentValue, batch: batch
-                )
-                statistics.processedKeyCount += counts.processed
+                statistics.processedKeyCount += 1
             }
 
             try Task.checkCancellation()
@@ -329,50 +324,19 @@ public extension KeyValueStore {
 
     // MARK: - Helpers
 
-    @discardableResult
     private func removeChunk(
         x: Int32, z: Int32, dimension: MCDimension, batch: any KeyValueWriteBatch
-    ) throws -> (scanned: UInt64, processed: UInt64) {
-        var scanned: UInt64 = 0
-        var processed: UInt64 = 0
-        for key in try self.getChunkKeys(x: x, z: z, dimension: dimension) {
-            scanned += 1
+    ) throws -> UInt64 {
+        let keys = try self.getChunkKeys(x: x, z: z, dimension: dimension)
+        for key in keys {
             batch.remove(key)
-            processed += 1
-        }
-        let keyPrefix = LvDBKeyFactory.makeBaseChunkKey(x: x, z: z, dimension: dimension)
-        let digpKey = Data("digp".utf8) + keyPrefix
-        let actorCounts = self.removeDigpAndActorKeys(
-            digpKey: digpKey, digpData: try? data(forKey: digpKey), batch: batch
-        )
-        return (scanned + actorCounts.scanned, processed + actorCounts.processed)
-    }
-
-    @discardableResult
-    private func removeDigpAndActorKeys(
-        digpKey: Data, digpData: Data?, batch: any KeyValueWriteBatch
-    ) -> (scanned: UInt64, processed: UInt64) {
-        guard let digpData else {
-            return (0, 0)
         }
 
-        var scanned: UInt64 = 1 // digp key itself
-        var processed: UInt64 = 1 // digp key itself
+        let digpKey = LvDBKeyFactory.makeDigpKey(x: x, z: z, dimension: dimension)
+        guard self.containsKey(digpKey) else { return UInt64(keys.count) }
+
         batch.remove(digpKey)
-
-        // A corrupt or empty actor list must not leave the chunk's pointer
-        // behind. Only derive actor keys when the payload is structurally valid.
-        guard !digpData.isEmpty, digpData.count % 8 == 0 else {
-            return (scanned, processed)
-        }
-
-        for i in 0..<digpData.count / 8 {
-            let actorprefixKey = Data("actorprefix".utf8) + digpData[i * 8...i * 8 + 7]
-            batch.remove(actorprefixKey)
-            scanned += 1
-            processed += 1
-        }
-        return (scanned: scanned, processed: processed)
+        return UInt64(keys.count) + 1
     }
 
     private func shouldEmitChunkDeletionProgress(for count: UInt64) -> Bool {
