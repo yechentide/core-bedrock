@@ -106,18 +106,21 @@ struct ExtractTests {
 
         // Add sub-chunk data
         let yIndex: Int8 = 0
-        let subChunkKey = keyPrefix + LvDBChunkKeyType.subChunkPrefix.rawValue.data + yIndex.data
+        let subChunkKey = keyPrefix + LvDBChunkKeyType.subChunkPrefix(y: yIndex).tagByte.data + yIndex.data
         try db.putData(Data("test".utf8), forKey: subChunkKey)
 
         // Add other chunk data
-        let finalizedStateKey = keyPrefix + LvDBChunkKeyType.finalizedState.rawValue.data
+        let finalizedStateKey = keyPrefix + LvDBChunkKeyType.finalizedState.tagByte.data
         try db.putData(Data("test".utf8), forKey: finalizedStateKey)
 
-        // Execute test
+        let jigsawType = LvDBChunkKeyType.jigsawStructureBlueprint(id: 1)
+        let jigsawKey = LvDBKeyFactory.makeChunkKey(base: keyPrefix, type: jigsawType)
+        let netherKey = LvDBKeyFactory.makeChunkKey(x: x, z: z, dimension: .theNether, type: jigsawType)
+        try db.putData(Data(), forKey: jigsawKey)
+        try db.putData(Data(), forKey: netherKey)
+
         let keys = db.getChunkKeys(x: x, z: z, dimension: dimension)
-        #expect(keys.count == 2)
-        #expect(keys.contains(subChunkKey))
-        #expect(keys.contains(finalizedStateKey))
+        #expect(Set(keys) == [subChunkKey, finalizedStateKey, jigsawKey])
     }
 
     @Test

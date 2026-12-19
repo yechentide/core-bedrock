@@ -23,7 +23,7 @@ struct LvDBKeyFactoryTests {
         let base = LvDBKeyFactory.makeBaseChunkKey(x: 0, z: 0, dimension: .overworld)
 
         // Test for sub-chunk (with yIndex)
-        let key1 = LvDBKeyFactory.makeChunkKey(base: base, type: .subChunkPrefix, yIndex: 0)
+        let key1 = LvDBKeyFactory.makeChunkKey(base: base, type: .subChunkPrefix(y: 0))
         #expect(key1.count == base.count + 2) // base + type(1) + yIndex(1)
 
         // Test for other types (without yIndex)

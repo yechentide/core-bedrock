@@ -5,24 +5,38 @@
 public import Foundation
 import OSLog
 
-// swiftformat:disable consecutiveSpaces spaceAroundOperators
+// swiftformat:disable spaceAroundOperators
 
 public enum LvDBKey: Sendable, Hashable {
-    case subChunk(Int32, Int32, MCDimension, LvDBChunkKeyType, Int8!)
-    case string(LvDBStringKeyType)       // "\(key string)"
-    case remotePlayer(String, String)    // "player_\(id)" or "player_\(type)_\(id)"
-    case map(Int64)                      // "map_\(id)"
-    case village(String, String, String) // "VILLAGE_\(Overworld)_\(id)_\(type)"
-    case legacyVillage(String, String)   // "VILLAGE_\(id)_\(type)"
-    case structure(String)               // "structuretemplate_\(namespace):\(name)"
-    case actorprefix(Data)               // "actorprefix\(8-byte storage key)"
-    case digp(Int32, Int32, MCDimension) // "digp\(x)\(z)\(dimension)"
-    case realmsStoriesData(Data)         // "RealmsStoriesData_\(id)"
-    case tickingArea(String)             // "tickingarea_\(id)"
-    case chunkLoadedRequest(String)      // "chunk_loaded_request_\(dimension)_\(id)"
-    case positionTrack(String)           // "PosTrackDB-0xXXXXXXXX"
-    case positionTrackLastID             // "PositionTrackDB-LastId"
+    // swiftformat:disable consecutiveSpaces
+    // Chunk and fixed string keys
+    case chunk(Int32, Int32, MCDimension, LvDBChunkKeyType)
+    case string(LvDBStringKeyType)         // "\(key string)"
+
+    // Players
+    case remotePlayer(String, String)      // "player_\(id)" or "player_\(type)_\(id)"
+
+    // Villages and points of interest
+    case village(String, String, String)   // "VILLAGE_\(Overworld)_\(id)_\(type)"
+    case legacyVillage(String, String)     // "VILLAGE_\(id)_\(type)"
+
+    // Actors
+    case actorprefix(Data)                 // "actorprefix\(8-byte storage key)"
+    case digp(Int32, Int32, MCDimension)   // "digp\(x)\(z)\(dimension)"
+
+    // World and Realms data
+    case map(Int64)                        // "map_\(id)"
+    case structure(String)                 // "structuretemplate_\(namespace):\(name)"
+    case positionTrack(String)             // "PosTrackDB-0xXXXXXXXX"
+    case positionTrackLastID               // "PositionTrackDB-LastId"
+    case realmsStoriesData(Data)           // "RealmsStoriesData_\(id)"
+
+    // Chunk loading
+    case tickingArea(String)               // "tickingarea_\(id)"
+    case chunkLoadedRequest(String)        // "chunk_loaded_request_\(dimension)_\(id)"
+
     case unknown(Data)
+    // swiftformat:enable consecutiveSpaces
 }
 
 public extension LvDBKey {
@@ -216,38 +230,13 @@ public extension LvDBKey {
     /// - Precondition:
     ///   Key Format:
     ///   - \(chunkX)\(chunkZ)\(dimension)?\(chunkType)\(subChunkPrefix)?
+    ///   - [chunkX][chunkZ][dimension][0x78][structureID]
     static func parseChunkKey(data: Data) -> Self? {
-        guard [9, 10, 13, 14].contains(data.count),
-              let chunkX = data[0..<4].int32,
-              let chunkZ = data[4..<8].int32
-        else {
-            return nil
-        }
+        guard let chunk = LvDBChunkKey(chunkData: data),
+              let type = LvDBChunkKeyType(tagByte: chunk.tag, suffix: chunk.suffix)
+        else { return nil }
 
-        var index = 8
-        var dimension = MCDimension.overworld
-        if data.count > 10 {
-            if let raw = data[index..<(index+4)].int32, let d = MCDimension(rawValue: raw) {
-                dimension = d
-                index += 4
-            } else {
-                return nil
-            }
-        }
-
-        guard let chunkType = LvDBChunkKeyType(rawValue: data[index]) else {
-            return nil
-        }
-
-        if chunkType != .subChunkPrefix {
-            return Self.subChunk(chunkX, chunkZ, dimension, chunkType, nil)
-        }
-        guard [10, 14].contains(data.count) else {
-            return nil
-        }
-
-        let chunkY = dimension == .overworld ? Int8(bitPattern: data[9]) : Int8(bitPattern: data[13])
-        return Self.subChunk(chunkX, chunkZ, dimension, chunkType, chunkY)
+        return .chunk(chunk.x, chunk.z, chunk.dimension, type)
     }
 
     static func parse(data: Data) -> Self {
@@ -274,8 +263,8 @@ public extension LvDBKey {
 
     var isNBTKey: Bool {
         switch self {
-        case let .subChunk(_, _, _, subChunkType, _):
-            switch subChunkType {
+        case let .chunk(_, _, _, type):
+            switch type {
             case .blockEntity, .entity, .pendingTicks, .randomTicks:
                 true
             default:
@@ -302,8 +291,8 @@ public extension LvDBKey {
     }
 
     var isCompoundListKey: Bool {
-        if case let .subChunk(_, _, _, subChunkType, _) = self {
-            switch subChunkType {
+        if case let .chunk(_, _, _, type) = self {
+            switch type {
             case .entity, .blockEntity: return true
             default: return false
             }
@@ -313,16 +302,8 @@ public extension LvDBKey {
 
     var data: Data {
         switch self {
-        case let .subChunk(x, z, d, t, y):
-            var keyData = x.data + z.data
-            if d != .overworld {
-                keyData += d.rawValue.data
-            }
-            keyData += t.rawValue.data
-            if case .subChunkPrefix = t, let y {
-                keyData += y.data
-            }
-            return keyData
+        case let .chunk(x, z, dimension, type):
+            return LvDBKeyFactory.makeChunkKey(x: x, z: z, dimension: dimension, type: type)
         case let .string(t):
             return t.rawValue.data(using: .utf8)!
         case let .remotePlayer(type, id):
@@ -362,4 +343,4 @@ public extension LvDBKey {
     }
 }
 
-// swiftformat:enable consecutiveSpaces spaceAroundOperators
+// swiftformat:enable spaceAroundOperators

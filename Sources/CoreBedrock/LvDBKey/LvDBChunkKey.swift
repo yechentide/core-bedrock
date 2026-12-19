@@ -14,7 +14,7 @@ struct LvDBChunkKey: Sendable, Hashable {
     let z: Int32
     let dimension: MCDimension
     let tag: UInt8
-    let subChunkY: Int8?
+    let suffix: Data
 
     init?(data: Data) {
         // Some fixed string keys happen to be 9 bytes long and therefore have
@@ -31,28 +31,38 @@ struct LvDBChunkKey: Sendable, Hashable {
               LvDBKey.parseRealmsStoriesDataKey(data: data) == nil,
               LvDBKey.parsePositionTrackKey(data: data) == nil,
               LvDBKey.parseTickingAreaKey(data: data) == nil,
-              LvDBKey.parseChunkLoadedRequestKey(data: data) == nil,
-              [9, 10, 13, 14].contains(data.count),
-              let x = data[0..<4].int32,
-              let z = data[4..<8].int32
+              LvDBKey.parseChunkLoadedRequestKey(data: data) == nil
         else {
             return nil
         }
 
-        let hasDimension = data.count == 13 || data.count == 14
-        let tagOffset = hasDimension ? 12 : 8
-        let hasY = data.count == 10 || data.count == 14
-        let tag = data[tagOffset]
+        self.init(chunkData: data)
+    }
 
-        // Only SubChunk records have a trailing byte in documented formats.
-        // Do not mistake an arbitrary future record shape for a subchunk.
-        guard !hasY || tag == LvDBChunkKeyType.subChunkPrefix.rawValue else {
+    /// Parses the binary shape only; callers must rule out named keys first.
+    init?(chunkData data: Data) {
+        let hasDimension: Bool
+        switch data.count {
+        case 9, 10: hasDimension = false
+        case 13, 14, 21: hasDimension = true
+        default: return nil
+        }
+
+        let start = data.startIndex
+        let tagOffset = start + (hasDimension ? 12 : 8)
+        let tag = data[tagOffset]
+        let suffixLength = LvDBChunkKeyType.suffixLength(for: tag)
+        guard data.endIndex - tagOffset - 1 == suffixLength,
+              hasDimension || !LvDBChunkKeyType.isJigsaw(tagByte: tag),
+              let x = data[start..<(start + 4)].int32,
+              let z = data[(start + 4)..<(start + 8)].int32
+        else {
             return nil
         }
 
         let dimension: MCDimension
         if hasDimension {
-            guard let raw = data[8..<12].int32,
+            guard let raw = data[(start + 8)..<(start + 12)].int32,
                   let parsed = MCDimension(rawValue: raw)
             else {
                 return nil
@@ -67,6 +77,6 @@ struct LvDBChunkKey: Sendable, Hashable {
         self.z = z
         self.dimension = dimension
         self.tag = tag
-        self.subChunkY = hasY ? Int8(bitPattern: data[tagOffset + 1]) : nil
+        self.suffix = data[(tagOffset + 1)...]
     }
 }

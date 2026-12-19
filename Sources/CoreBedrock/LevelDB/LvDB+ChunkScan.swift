@@ -48,9 +48,9 @@ public extension KeyValueStore {
             guard let keyData = iterator.currentKey,
                   let chunkKey = LvDBChunkKey(data: keyData),
                   chunkKey.dimension == dimension,
-                  chunkKey.tag == LvDBChunkKeyType.chunkVersion.rawValue ||
-                  chunkKey.tag == LvDBChunkKeyType.legacyChunkVersion.rawValue ||
-                  chunkKey.tag == LvDBChunkKeyType.legacyTerrain.rawValue,
+                  chunkKey.tag == LvDBChunkKeyType.chunkVersion.tagByte ||
+                  chunkKey.tag == LvDBChunkKeyType.legacyChunkVersion.tagByte ||
+                  chunkKey.tag == LvDBChunkKeyType.legacyTerrain.tagByte,
                   seen.insert(.init(x: chunkKey.x, z: chunkKey.z)).inserted else {
                 continue
             }

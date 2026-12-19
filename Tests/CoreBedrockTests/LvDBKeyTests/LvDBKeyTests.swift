@@ -10,8 +10,8 @@ struct LvDBKeyTests {
     /// Test parsing of subChunk key
     @Test
     func parseSubChunkKey() {
-        // Test subChunk key without dimension (9 bytes)
-        let keyType1 = LvDBChunkKeyType.subChunkPrefix.rawValue
+        // Missing the required Y byte
+        let keyType1 = UInt8(0x2F)
         let data1 = Data([
             0x01, 0x00, 0x00, 0x00, // chunkX = 1
             0x02, 0x00, 0x00, 0x00, // chunkZ = 2
@@ -25,7 +25,7 @@ struct LvDBKeyTests {
         }
 
         // Test subChunk key with dimension and Y (14 bytes)
-        let keyType2 = LvDBChunkKeyType.subChunkPrefix.rawValue
+        let keyType2 = UInt8(0x2F)
         let data2 = Data([
             0x01, 0x00, 0x00, 0x00, // chunkX = 1
             0x02, 0x00, 0x00, 0x00, // chunkZ = 2
@@ -34,15 +34,13 @@ struct LvDBKeyTests {
             0x03, // y = 3
         ])
         let key2 = LvDBKey.parse(data: data2)
-        if case let .subChunk(x, z, d, t, y) = key2 {
-            #expect(x == 1)
-            #expect(z == 2)
-            #expect(d == .theNether)
-            #expect(t == .subChunkPrefix)
-            #expect(y == 3)
-        } else {
-            Issue.record("Failed to parse subChunk key with dimension")
-        }
+        #expect(key2 == .chunk(1, 2, .theNether, .subChunkPrefix(y: 3)))
+        #expect(key2.data == data2)
+
+        var explicitOverworld = data2
+        explicitOverworld[8] = 0
+        explicitOverworld[13] = 0xFC
+        #expect(LvDBKey.parse(data: explicitOverworld) == .chunk(1, 2, .overworld, .subChunkPrefix(y: -4)))
     }
 
     /// Test parsing of string key
@@ -90,10 +88,10 @@ struct LvDBKeyTests {
     /// Test isNBTKey property
     @Test
     func testIsNBTKey() {
-        let blockEntityKey = LvDBKey.subChunk(0, 0, .overworld, .blockEntity, nil)
+        let blockEntityKey = LvDBKey.chunk(0, 0, .overworld, .blockEntity)
         #expect(blockEntityKey.isNBTKey == true)
 
-        let dataKey = LvDBKey.subChunk(0, 0, .overworld, .data3D, nil)
+        let dataKey = LvDBKey.chunk(0, 0, .overworld, .data3D)
         #expect(dataKey.isNBTKey == false)
 
         let villageKey = LvDBKey.village("Overworld", "XXXXXXXX", "INFO")
@@ -111,7 +109,7 @@ struct LvDBKeyTests {
     func biomeStateIsNotNBT() {
         let rawKey = Data([0, 0, 0, 0, 0, 0, 0, 0, 0x35])
         let key = LvDBKey.parse(data: rawKey)
-        #expect(key == .subChunk(0, 0, .overworld, .biomeState, nil))
+        #expect(key == .chunk(0, 0, .overworld, .biomeState))
         #expect(!key.isNBTKey)
         #expect(!key.isCompoundListKey)
     }
@@ -119,13 +117,13 @@ struct LvDBKeyTests {
     /// Test isCompoundListKey property
     @Test
     func testIsCompoundListKey() {
-        let entityKey = LvDBKey.subChunk(0, 0, .overworld, .entity, nil)
+        let entityKey = LvDBKey.chunk(0, 0, .overworld, .entity)
         #expect(entityKey.isCompoundListKey == true)
 
-        let blockEntityKey = LvDBKey.subChunk(0, 0, .overworld, .blockEntity, nil)
+        let blockEntityKey = LvDBKey.chunk(0, 0, .overworld, .blockEntity)
         #expect(blockEntityKey.isCompoundListKey == true)
 
-        let dataKey = LvDBKey.subChunk(0, 0, .overworld, .data3D, nil)
+        let dataKey = LvDBKey.chunk(0, 0, .overworld, .data3D)
         #expect(dataKey.isCompoundListKey == false)
     }
 
@@ -148,6 +146,51 @@ struct LvDBKeyTests {
         #expect(LvDBKey.parse(data: structure).data == structure)
     }
 
+    @Test
+    func jigsawBlueprintKeyKeepsExplicitDimensionAndStructureID() {
+        let bytes: [UInt8] = [
+            0xFE, 0xFF, 0xFF, 0xFF, 0x03, 0x00, 0x00, 0x00, // x = -2, z = 3
+            0x00, 0x00, 0x00, 0x00, 0x78, // Explicit Overworld dimension, type
+            0x08, 0x07, 0x06, 0x05, 0x04, 0x03, 0x02, 0xF1,
+        ]
+        let type = LvDBChunkKeyType.jigsawStructureBlueprint(id: 0xF102_0304_0506_0708)
+        let expected = LvDBKey.chunk(-2, 3, .overworld, type)
+        let parsed = LvDBKey.parse(data: Data(bytes))
+        #expect(parsed == expected)
+        #expect(parsed.data == Data(bytes))
+        #expect(!parsed.isNBTKey)
+        #expect(LvDBKeyFactory.makeChunkKey(
+            x: -2, z: 3, dimension: .overworld, type: type
+        ) == Data(bytes))
+
+        var nether = bytes
+        nether[8] = 1
+        let netherKey = LvDBKey.chunk(-2, 3, .theNether, type)
+        #expect(LvDBKey.parse(data: Data(nether)) == netherKey)
+    }
+
+    @Test
+    func rejectsJigsawBlueprintKeyWithoutRequiredFields() {
+        let base = Data(repeating: 0, count: 8)
+        let tag = Data([0x78])
+        let dimension = Data(repeating: 0, count: 4)
+        let structureID = Data(repeating: 0, count: 8)
+        for malformed in [base + tag, base + dimension + tag, base + tag + structureID] {
+            #expect(LvDBKey.parseChunkKey(data: malformed) == nil)
+        }
+    }
+
+    @Test
+    func rejectsUnexpectedSuffixAndPreservesUnknownOrdinaryChunkTags() {
+        let base = Data(repeating: 0, count: 8)
+        let extraByte = base + Data([0x31, 0x00])
+        #expect(LvDBKey.parseChunkKey(data: extraByte) == nil)
+        #expect(LvDBChunkKey(data: extraByte) == nil)
+        let futureKey = base + Data([0x7F])
+        #expect(LvDBKey.parseChunkKey(data: futureKey) == nil)
+        #expect(LvDBChunkKey(data: futureKey)?.tag == 0x7F)
+    }
+
     @Test(arguments: ["", "server"])
     func recognizesRemotePlayerKey(type: String) {
         let id = "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"
@@ -165,12 +208,11 @@ struct LvDBKeyTests {
     @Test
     func keyDataGeneration() {
         // Test subChunk key
-        let subChunkKey = LvDBKey.subChunk(1, 2, .overworld, .subChunkPrefix, nil)
-        let keyType = LvDBChunkKeyType.subChunkPrefix.rawValue
+        let subChunkKey = LvDBKey.chunk(1, 2, .overworld, .subChunkPrefix(y: -4))
         let expectedData = Data([
             0x01, 0x00, 0x00, 0x00, // chunkX = 1
             0x02, 0x00, 0x00, 0x00, // chunkZ = 2
-            keyType, // subChunkType = Data
+            0x2F, 0xFC, // type and signed Y
         ])
         #expect(subChunkKey.data == expectedData)
 

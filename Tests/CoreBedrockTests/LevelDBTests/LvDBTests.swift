@@ -128,7 +128,7 @@ struct LvDBTests {
         let netherChunkKey = LvDBKeyFactory.makeChunkKey(x: 2, z: 1, dimension: .theNether, type: .chunkVersion)
         // Add a non-chunk version key to ensure it's ignored
         // This key should represent a type that scanExistingChunks is NOT looking for.
-        let nonChunkVersionKey = LvDBKeyFactory.makeChunkKey(x: 3, z: 3, dimension: .overworld, type: .subChunkPrefix, yIndex: 0)
+        let nonChunkVersionKey = LvDBKeyFactory.makeChunkKey(x: 3, z: 3, dimension: .overworld, type: .subChunkPrefix(y: 0))
 
         try db.putData(versionData, forKey: overworldChunk1Key)
         try db.putData(versionData, forKey: overworldChunk2Key)
@@ -160,7 +160,7 @@ struct LvDBTests {
         let netherChunk2Key = LvDBKeyFactory.makeChunkKey(x: 2, z: 2, dimension: .theNether, type: .legacyChunkVersion)
         // Add a non-chunk version key to ensure it's ignored
         // This key should represent a type that scanExistingChunks is NOT looking for.
-        let nonChunkVersionKey = LvDBKeyFactory.makeChunkKey(x: 3, z: 3, dimension: .theNether, type: .subChunkPrefix, yIndex: 0)
+        let nonChunkVersionKey = LvDBKeyFactory.makeChunkKey(x: 3, z: 3, dimension: .theNether, type: .subChunkPrefix(y: 0))
 
         try db.putData(versionData, forKey: overworldChunkKey)
         try db.putData(versionData, forKey: netherChunk1Key)
