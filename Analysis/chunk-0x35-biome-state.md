@@ -8,16 +8,9 @@
 
 ## Value
 
-Treat as little-endian NBT.
+Not NBT. Observed values match one of two binary layouts:
 
-## Confirmed Facts
+- Older: an unsigned byte count, then pairs of one-byte biome IDs and one-byte states.
+- Newer: a little-endian `UInt16` count, then pairs of little-endian `UInt16` biome IDs and one-byte states.
 
-- Exists as a key type.
-- Local notes identify it as `biomeState`, but the value layout is not yet analyzed.
-- `0x2B Data3D` contains the 1.18+ 3D biome map payload.
-
-## Reading Policy
-
-- Read `0x2B Data3D` first for biome reconstruction.
-- Preserve `0x35` as unknown NBT and avoid editing or deleting it.
-- Try reading it as little-endian NBT; keep raw data if parsing fails.
+The exact meaning of the state byte is not confirmed. Preserve the raw value when editing unrelated data. The per-block biome map in modern chunks is stored separately in `0x2B Data3D`.

@@ -8,7 +8,9 @@ actorprefix<actor-storage-key>
 
 ## Value
 
-Little-endian NBT compound. Actor entity data.
+Normally one little-endian NBT Compound representing one actor. The 8-byte storage key is the raw lookup key from `digp`, not an integer serialization of the NBT `UniqueID`.
+
+In one audited server world, 66 values contained concatenated Compound roots. One sample contained four complete `minecraft:xp_orb` roots with no wrapper or count. This is an observation, not a documented storage contract; do not discard trailing roots on write.
 
 Representative fields:
 
