@@ -31,7 +31,9 @@ struct LvDBChunkKey: Sendable, Hashable {
               LvDBKey.parseRealmsStoriesDataKey(data: data) == nil,
               LvDBKey.parsePositionTrackKey(data: data) == nil,
               LvDBKey.parseTickingAreaKey(data: data) == nil,
-              LvDBKey.parseChunkLoadedRequestKey(data: data) == nil
+              LvDBKey.parseChunkLoadedRequestKey(data: data) == nil,
+              LvDBKey.parseLegacyConsolePlayerKey(data: data) == nil,
+              LvDBKey.parsePOIKey(data: data) == nil
         else {
             return nil
         }

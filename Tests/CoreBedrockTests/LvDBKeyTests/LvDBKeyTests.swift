@@ -204,6 +204,49 @@ struct LvDBKeyTests {
         #expect(expected.isNBTKey)
     }
 
+    @Test
+    func recognizesLegacyConsolePlayerKey() {
+        let rawKey = Data("legacy_console_player_example_123".utf8)
+        let key = LvDBKey.parse(data: rawKey)
+        #expect(key == .legacyConsolePlayer("example_123"))
+        #expect(key.data == rawKey)
+        #expect(key.isNBTKey)
+        #expect(!key.isCompoundListKey)
+        let empty = Data("legacy_console_player_".utf8)
+        #expect(LvDBKey.parse(data: empty) == .unknown(empty))
+    }
+
+    @Test(arguments: [
+        LvDBStringKeyType.editorLocalPlayer, .dimension1, .dimension2, .biomeIDsTable, .dimensionNameIDTable,
+    ])
+    func recognizesAdditionalFixedNBTKeys(_ type: LvDBStringKeyType) {
+        let raw = Data(type.rawValue.utf8)
+        #expect(LvDBKey.parse(data: raw) == .string(type))
+        #expect(LvDBKey.string(type).isNBTKey)
+        #expect(!LvDBKey.string(type).isCompoundListKey)
+    }
+
+    @Test
+    func recognizesAdditionalNonNBTKeys() {
+        let keys: [(String, LvDBKey)] = [
+            ("poi_types", .string(.poiTypes)),
+            ("poi.0.regions", .poiRegionRegistry("0")),
+            ("poi.02.regions.-2.003", .poiRegion("02", "-2", "003")),
+            ("LevelSpawnWasFixed", .string(.levelSpawnWasFixed)),
+            ("DedicatedServerForcedCorruption", .string(.dedicatedServerForcedCorruption)),
+        ]
+        for (raw, key) in keys {
+            let bytes = Data(raw.utf8)
+            #expect(LvDBKey.parse(data: bytes) == key)
+            #expect(key.data == bytes)
+            #expect(!key.isNBTKey)
+        }
+        for raw in ["poi..regions", "poi.0.regions.-.0", "poi.0.regions.1"] {
+            let bytes = Data(raw.utf8)
+            #expect(LvDBKey.parse(data: bytes) == .unknown(bytes))
+        }
+    }
+
     /// Test keyData generation
     @Test
     func keyDataGeneration() {

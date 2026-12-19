@@ -15,10 +15,13 @@ public enum LvDBKey: Sendable, Hashable {
 
     // Players
     case remotePlayer(String, String)      // "player_\(id)" or "player_\(type)_\(id)"
+    case legacyConsolePlayer(String)       // "legacy_console_player_\(id)"
 
     // Villages and points of interest
     case village(String, String, String)   // "VILLAGE_\(Overworld)_\(id)_\(type)"
     case legacyVillage(String, String)     // "VILLAGE_\(id)_\(type)"
+    case poiRegionRegistry(String)         // "poi.\(dimension).regions"
+    case poiRegion(String, String, String) // "poi.\(dimension).regions.\(x).\(z)"
 
     // Actors
     case actorprefix(Data)                 // "actorprefix\(8-byte storage key)"
@@ -77,6 +80,16 @@ public extension LvDBKey {
         return nil
     }
 
+    internal static func parseLegacyConsolePlayerKey(data: Data) -> Self? {
+        let prefix = "legacy_console_player_"
+        guard data.starts(with: prefix.utf8),
+              let id = String(data: data.dropFirst(prefix.utf8.count), encoding: .utf8),
+              !id.isEmpty
+        else { return nil }
+
+        return .legacyConsolePlayer(id)
+    }
+
     /// - Precondition:
     ///   Key Format:
     ///   - map_\(id)
@@ -118,6 +131,28 @@ public extension LvDBKey {
         }
 
         return nil
+    }
+
+    internal static func parsePOIKey(data: Data) -> Self? {
+        guard data.starts(with: "poi.".utf8), let string = String(data: data, encoding: .utf8) else { return nil }
+
+        let parts = string.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3 || parts.count == 5,
+              parts[2] == "regions", Self.isASCIIDecimal(parts[1])
+        else { return nil }
+
+        let dimension = String(parts[1])
+        if parts.count == 3 { return .poiRegionRegistry(dimension) }
+        guard Self.isASCIIDecimal(parts[3], signed: true), Self.isASCIIDecimal(parts[4], signed: true) else {
+            return nil
+        }
+
+        return .poiRegion(dimension, String(parts[3]), String(parts[4]))
+    }
+
+    private static func isASCIIDecimal(_ string: Substring, signed: Bool = false) -> Bool {
+        let digits = signed && string.first == "-" ? string.dropFirst() : string
+        return !digits.isEmpty && digits.utf8.allSatisfy { (48...57).contains($0) }
     }
 
     /// - Precondition:
@@ -243,6 +278,7 @@ public extension LvDBKey {
         let parsers: [(Data) -> Self?] = [
             Self.parseStringKey,
             Self.parseRemotePlayerKey,
+            Self.parseLegacyConsolePlayerKey,
             Self.parseMapKey,
             Self.parseVillageKey,
             Self.parseStructureKey,
@@ -252,6 +288,7 @@ public extension LvDBKey {
             Self.parsePositionTrackKey,
             Self.parseTickingAreaKey,
             Self.parseChunkLoadedRequestKey,
+            Self.parsePOIKey,
             Self.parseChunkKey,
         ]
         if let key = parsers.lazy.compactMap({ $0(data) }).first {
@@ -275,12 +312,13 @@ public extension LvDBKey {
             case .localPlayer, .autonomousEntities, .biomeData,
                  .levelChunkMetaDataDictionary, .mobevents,
                  .overworld, .nether, .theEnd, .schedulerWT, .scoreboard,
-                 .dynamicProperties, .worldClocks, .portals, .dimension0, .mVillages, .legacyVillages:
+                 .dynamicProperties, .worldClocks, .portals, .dimension0, .dimension1, .dimension2,
+                 .mVillages, .legacyVillages, .editorLocalPlayer, .biomeIDsTable, .dimensionNameIDTable:
                 true
             default:
                 false
             }
-        case .remotePlayer, .map, .village, .legacyVillage, .structure, .actorprefix,
+        case .remotePlayer, .legacyConsolePlayer, .map, .village, .legacyVillage, .structure, .actorprefix,
              .positionTrack, .positionTrackLastID:
             true
         case .tickingArea, .chunkLoadedRequest:
@@ -311,6 +349,8 @@ public extension LvDBKey {
                 return Data("player_\(id)".utf8)
             }
             return Data("player_\(type)_\(id)".utf8)
+        case let .legacyConsolePlayer(id):
+            return Data("legacy_console_player_\(id)".utf8)
         case let .map(id):
             return Data("map_\(id)".utf8)
         case let .village(dimension, id, type):
@@ -337,6 +377,10 @@ public extension LvDBKey {
             return Data("PosTrackDB-\(id)".utf8)
         case .positionTrackLastID:
             return Data("PositionTrackDB-LastId".utf8)
+        case let .poiRegionRegistry(dimension):
+            return Data("poi.\(dimension).regions".utf8)
+        case let .poiRegion(dimension, x, z):
+            return Data("poi.\(dimension).regions.\(x).\(z)".utf8)
         case let .unknown(data):
             return data
         }
