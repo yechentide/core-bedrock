@@ -4,6 +4,7 @@
 
 public import Foundation
 import LevelDBObjC
+import ObjectiveC
 
 public final class LevelDB: KeyValueStore, @unchecked Sendable {
     private let db: LevelDBBridge
@@ -38,6 +39,14 @@ public final class LevelDB: KeyValueStore, @unchecked Sendable {
 
     public func makeIterator() throws -> any KeyValueStoreIterator {
         try LevelDBIterator(self.db.newIterator())
+    }
+
+    func withMaintenanceLock<T>(_ body: () throws -> T) rethrows -> T {
+        // The bridge synchronizes reads, writes and close on this same recursive lock.
+        objc_sync_enter(self.db)
+        defer { objc_sync_exit(self.db) }
+
+        return try body()
     }
 
     public func writeBatch(_ batch: any KeyValueWriteBatch) throws {

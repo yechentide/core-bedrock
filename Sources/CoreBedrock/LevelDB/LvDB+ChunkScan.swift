@@ -36,29 +36,24 @@ public extension KeyValueStore {
         defer {
             iterator.close()
         }
-        iterator.moveToFirst()
+        guard (try? iterator.moveToFirst()) != nil else { return false }
+
         while iterator.isValid {
             guard !Task.isCancelled else {
                 return true
             }
 
-            defer {
-                iterator.moveToNext()
-            }
-            guard let keyData = iterator.currentKey,
-                  let chunkKey = LvDBChunkKey(data: keyData),
-                  chunkKey.dimension == dimension,
-                  chunkKey.tag == LvDBChunkKeyType.chunkVersion.tagByte ||
-                  chunkKey.tag == LvDBChunkKeyType.legacyChunkVersion.tagByte ||
-                  chunkKey.tag == LvDBChunkKeyType.legacyTerrain.tagByte,
-                  seen.insert(.init(x: chunkKey.x, z: chunkKey.z)).inserted else {
-                continue
-            }
-
-            let result = handler(chunkKey.x, chunkKey.z)
-            if result == false {
+            if let keyData = iterator.currentKey,
+               let chunkKey = LvDBChunkKey(data: keyData),
+               chunkKey.dimension == dimension,
+               chunkKey.tag == LvDBChunkKeyType.chunkVersion.tagByte ||
+               chunkKey.tag == LvDBChunkKeyType.legacyChunkVersion.tagByte ||
+               chunkKey.tag == LvDBChunkKeyType.legacyTerrain.tagByte,
+               seen.insert(.init(x: chunkKey.x, z: chunkKey.z)).inserted,
+               !handler(chunkKey.x, chunkKey.z) {
                 return false
             }
+            guard (try? iterator.moveToNext()) != nil else { return false }
         }
         return true
     }

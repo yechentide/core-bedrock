@@ -32,23 +32,23 @@ public final class LevelDBIterator: KeyValueStoreIterator, @unchecked Sendable {
         self.iter.destroy()
     }
 
-    public func moveToFirst() {
-        self.iter.seekToFirst()
+    public func moveToFirst() throws {
+        try self.iter.seekToFirst()
     }
 
-    public func moveToLast() {
-        self.iter.seekToLast()
+    public func moveToLast() throws {
+        try self.iter.seekToLast()
     }
 
-    public func move(to key: Data) {
-        self.iter.seek(key)
+    public func move(to key: Data) throws {
+        try self.iter.seek(key)
     }
 
-    public func moveToNext() {
-        self.iter.next()
+    public func moveToNext() throws {
+        try self.iter.next()
     }
 
-    public func moveToPrevious() {
-        self.iter.prev()
+    public func moveToPrevious() throws {
+        try self.iter.prev()
     }
 }

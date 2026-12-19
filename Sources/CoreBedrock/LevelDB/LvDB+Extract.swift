@@ -57,31 +57,29 @@ public extension KeyValueStore {
         return keys
     }
 
-    func getChunkKeys(x: Int32, z: Int32, dimension: MCDimension) -> [Data] {
+    func getChunkKeys(x: Int32, z: Int32, dimension: MCDimension) throws -> [Data] {
         var keys = [Data]()
-        guard let iterator = try? makeIterator() else { return keys }
+        let iterator = try makeIterator()
 
         defer { iterator.close() }
 
         // Seek with the coordinate prefix, then filter structurally. This finds
         // future chunk tags and valid subchunk Y values outside today's height.
         let coordinatePrefix = x.data + z.data
-        iterator.move(to: coordinatePrefix)
+        try iterator.move(to: coordinatePrefix)
         while iterator.isValid {
-            defer { iterator.moveToNext() }
             guard let key = iterator.currentKey,
                   key.count >= coordinatePrefix.count,
                   key[0..<coordinatePrefix.count] == coordinatePrefix
             else {
                 break
             }
-            guard let chunkKey = LvDBChunkKey(data: key),
-                  chunkKey.x == x, chunkKey.z == z, chunkKey.dimension == dimension
-            else {
-                continue
-            }
 
-            keys.append(key)
+            if let chunkKey = LvDBChunkKey(data: key),
+               chunkKey.x == x, chunkKey.z == z, chunkKey.dimension == dimension {
+                keys.append(key)
+            }
+            try iterator.moveToNext()
         }
 
         return keys
@@ -93,11 +91,8 @@ public extension KeyValueStore {
         defer {
             iter.close()
         }
-        iter.move(to: prefix)
+        try iter.move(to: prefix)
         while iter.isValid {
-            defer {
-                iter.moveToNext()
-            }
             guard let keyData = iter.currentKey,
                   keyData.count >= prefix.count,
                   keyData[0..<prefix.count] == prefix
@@ -108,6 +103,7 @@ public extension KeyValueStore {
             if containsKey(keyData) {
                 keys.append(keyData)
             }
+            try iter.moveToNext()
         }
         return keys
     }

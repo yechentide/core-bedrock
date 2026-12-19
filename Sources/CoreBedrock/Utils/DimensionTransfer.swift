@@ -162,12 +162,12 @@ public enum DimensionTransfer {
         let batch = LevelDBWriteBatch()
         var batchCount = 0
 
-        iter.moveToFirst()
+        try iter.moveToFirst()
         while iter.isValid {
             try Task.checkCancellation()
-            defer { iter.moveToNext() }
 
             guard let keyData = iter.currentKey else {
+                try iter.moveToNext()
                 continue
             }
 
@@ -195,6 +195,7 @@ public enum DimensionTransfer {
                     }
                 }
             }
+            try iter.moveToNext()
         }
 
         if batchCount > 0 {
@@ -221,13 +222,13 @@ public enum DimensionTransfer {
         let batch = LevelDBWriteBatch()
         var batchCount = 0
 
-        iter.moveToFirst()
+        try iter.moveToFirst()
         while iter.isValid {
             try Task.checkCancellation()
-            defer { iter.moveToNext() }
 
             guard let keyData = iter.currentKey,
                   let valueData = iter.currentValue else {
+                try iter.moveToNext()
                 continue
             }
 
@@ -263,6 +264,7 @@ public enum DimensionTransfer {
                     }
                 }
             }
+            try iter.moveToNext()
         }
 
         if batchCount > 0 {

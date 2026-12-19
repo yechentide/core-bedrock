@@ -136,7 +136,7 @@ struct ExtractTests {
         try db.putData(Data(), forKey: jigsawKey)
         try db.putData(Data(), forKey: netherKey)
 
-        let keys = db.getChunkKeys(x: x, z: z, dimension: dimension)
+        let keys = try db.getChunkKeys(x: x, z: z, dimension: dimension)
         #expect(Set(keys) == [subChunkKey, finalizedStateKey, jigsawKey])
     }
 

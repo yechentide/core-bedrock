@@ -58,70 +58,60 @@
     }
 }
 
-- (void)seekToFirst {
+- (BOOL)performMove:(void (^)(leveldb::Iterator *))move error:(NSError **)error {
     @synchronized ([self lockedTarget]) {
-        if (iterator == nullptr) {
-            return;
+        NSString *message = @"DB iterator is no longer available";
+        if (iterator != nullptr) {
+            try {
+                move(iterator.get());
+                const auto status = iterator->status();
+                if (status.ok()) {
+                    return YES;
+                }
+                message = @(status.ToString().c_str()) ?: @"Failed to move DB iterator";
+            } catch (...) {
+                iterator.reset();
+                message = @"Failed to move DB iterator";
+            }
         }
-        try {
-            iterator->SeekToFirst();
-        } catch (...) {
-            iterator.reset();
+        if (error) {
+            *error = [NSError errorWithDomain:@"LevelDBObjC"
+                                         code:-1
+                                     userInfo:@{NSLocalizedDescriptionKey: message}];
         }
+        return NO;
     }
 }
 
-- (void)seekToLast {
-    @synchronized ([self lockedTarget]) {
-        if (iterator == nullptr) {
-            return;
-        }
-        try {
-            iterator->SeekToLast();
-        } catch (...) {
-            iterator.reset();
-        }
-    }
+- (BOOL)seekToFirstWithError:(NSError **)error {
+    return [self performMove:^(leveldb::Iterator *it) { it->SeekToFirst(); } error:error];
 }
 
-- (void)seek:(NSData *)key {
-    @synchronized ([self lockedTarget]) {
-        if (iterator == nullptr) {
-            return;
-        }
-        try {
-            leveldb::Slice dbKey = leveldb::Slice((const char *)[key bytes], [key length]);
-            iterator->Seek(dbKey);
-        } catch (...) {
-            iterator.reset();
-        }
-    }
+- (BOOL)seekToLastWithError:(NSError **)error {
+    return [self performMove:^(leveldb::Iterator *it) { it->SeekToLast(); } error:error];
 }
 
-- (void)next {
-    @synchronized ([self lockedTarget]) {
-        if (iterator == nullptr) {
-            return;
-        }
-        try {
-            iterator->Next();
-        } catch (...) {
-            iterator.reset();
-        }
-    }
+- (BOOL)seek:(NSData *)key error:(NSError **)error {
+    return [self performMove:^(leveldb::Iterator *it) {
+        const leveldb::Slice dbKey((const char *)[key bytes], [key length]);
+        it->Seek(dbKey);
+    } error:error];
 }
 
-- (void)prev {
-    @synchronized ([self lockedTarget]) {
-        if (iterator == nullptr) {
-            return;
+- (BOOL)nextWithError:(NSError **)error {
+    return [self performMove:^(leveldb::Iterator *it) {
+        if (it->Valid()) {
+            it->Next();
         }
-        try {
-            iterator->Prev();
-        } catch (...) {
-            iterator.reset();
+    } error:error];
+}
+
+- (BOOL)prevWithError:(NSError **)error {
+    return [self performMove:^(leveldb::Iterator *it) {
+        if (it->Valid()) {
+            it->Prev();
         }
-    }
+    } error:error];
 }
 
 - (BOOL)valid {

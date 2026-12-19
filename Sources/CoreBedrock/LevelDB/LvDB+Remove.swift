@@ -97,12 +97,9 @@ public extension KeyValueStore {
             iter.close()
         }
 
-        iter.moveToFirst()
+        try iter.moveToFirst()
         while iter.isValid {
             try Task.checkCancellation()
-            defer {
-                iter.moveToNext()
-            }
             guard let key = iter.currentKey else {
                 break
             }
@@ -136,6 +133,7 @@ public extension KeyValueStore {
             }
 
             try Task.checkCancellation()
+            try iter.moveToNext()
             try autoreleasepool {
                 if batch.approximateSize() > 20000 {
                     try self.writeBatch(batch)
@@ -205,8 +203,8 @@ public extension KeyValueStore {
                 let coord = ChunkCoordKey(x: x, z: z)
                 statistics.seenChunkCoords.insert(coord)
 
-                let counts = autoreleasepool { () -> (scanned: UInt64, processed: UInt64) in
-                    self.removeChunk(x: x, z: z, dimension: dimension, batch: batch)
+                let counts = try autoreleasepool {
+                    try self.removeChunk(x: x, z: z, dimension: dimension, batch: batch)
                 }
                 statistics.scannedKeyCount += counts.scanned
                 statistics.processedKeyCount += counts.processed
@@ -278,10 +276,9 @@ public extension KeyValueStore {
         let batch = LevelDBWriteBatch()
         defer { iter.close() }
 
-        iter.moveToFirst()
+        try iter.moveToFirst()
         while iter.isValid {
             try Task.checkCancellation()
-            defer { iter.moveToNext() }
             guard let key = iter.currentKey else { break }
 
             statistics.scannedKeyCount += 1
@@ -310,6 +307,7 @@ public extension KeyValueStore {
             }
 
             try Task.checkCancellation()
+            try iter.moveToNext()
             if batch.approximateSize() > 20000 {
                 try self.writeBatch(batch)
                 batch.clear()
@@ -334,10 +332,10 @@ public extension KeyValueStore {
     @discardableResult
     private func removeChunk(
         x: Int32, z: Int32, dimension: MCDimension, batch: any KeyValueWriteBatch
-    ) -> (scanned: UInt64, processed: UInt64) {
+    ) throws -> (scanned: UInt64, processed: UInt64) {
         var scanned: UInt64 = 0
         var processed: UInt64 = 0
-        for key in getChunkKeys(x: x, z: z, dimension: dimension) {
+        for key in try self.getChunkKeys(x: x, z: z, dimension: dimension) {
             scanned += 1
             batch.remove(key)
             processed += 1

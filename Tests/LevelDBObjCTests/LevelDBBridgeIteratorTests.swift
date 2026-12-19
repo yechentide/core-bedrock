@@ -17,7 +17,7 @@ struct LevelDBBridgeIteratorTests {
         let iter = try db.newIterator()
 
         #expect(iter.valid() == false)
-        iter.seekToFirst()
+        try iter.seekToFirst()
         #expect(iter.valid() == true)
     }
 
@@ -29,7 +29,7 @@ struct LevelDBBridgeIteratorTests {
         let iter = try db.newIterator()
 
         #expect(iter.valid() == false)
-        iter.seekToLast()
+        try iter.seekToLast()
         #expect(iter.valid() == true)
     }
 
@@ -42,7 +42,7 @@ struct LevelDBBridgeIteratorTests {
 
         #expect(iter.valid() == false)
         let key = Data("~local_player".utf8)
-        iter.seek(key)
+        try iter.seek(key)
         #expect(iter.valid() == true)
     }
 
@@ -63,18 +63,18 @@ struct LevelDBBridgeIteratorTests {
 
         // Seek to an existing key
         let bananaKey = Data("banana".utf8)
-        iter.seek(bananaKey)
+        try iter.seek(bananaKey)
         #expect(iter.key() == bananaKey)
 
         // Seek to a non-existent key ("blueberry") → moves to next greater key ("cherry")
         let blueberryKey = Data("blueberry".utf8)
         let cherryKey = Data("cherry".utf8)
-        iter.seek(blueberryKey)
+        try iter.seek(blueberryKey)
         #expect(iter.key() == cherryKey)
 
         // Seek to a key beyond all existing keys → iterator becomes invalid
         let zzzKey = Data("zzz".utf8)
-        iter.seek(zzzKey)
+        try iter.seek(zzzKey)
         #expect(iter.valid() == false)
         #expect(iter.key() == nil)
         #expect(iter.value() == nil)
@@ -93,13 +93,13 @@ struct LevelDBBridgeIteratorTests {
 
         let iter = try db.newIterator()
 
-        iter.seekToFirst()
+        try iter.seekToFirst()
         #expect(iter.key() == keys[0])
-        iter.next()
+        try iter.next()
         #expect(iter.key() == keys[1])
-        iter.next()
+        try iter.next()
         #expect(iter.key() == keys[2])
-        iter.next()
+        try iter.next()
         #expect(iter.valid() == false)
         #expect(iter.key() == nil)
         #expect(iter.value() == nil)
@@ -118,13 +118,13 @@ struct LevelDBBridgeIteratorTests {
 
         let iter = try db.newIterator()
 
-        iter.seekToLast()
+        try iter.seekToLast()
         #expect(iter.key() == keys[2])
-        iter.prev()
+        try iter.prev()
         #expect(iter.key() == keys[1])
-        iter.prev()
+        try iter.prev()
         #expect(iter.key() == keys[0])
-        iter.prev()
+        try iter.prev()
         #expect(iter.valid() == false)
         #expect(iter.key() == nil)
         #expect(iter.value() == nil)
@@ -144,9 +144,9 @@ struct LevelDBBridgeIteratorTests {
         let iter = try db.newIterator()
 
         #expect(iter.valid() == false)
-        iter.seekToFirst()
+        try iter.seekToFirst()
         #expect(iter.valid() == true)
-        iter.next()
+        try iter.next()
         #expect(iter.valid() == false)
         #expect(iter.key() == nil)
         #expect(iter.value() == nil)
@@ -163,7 +163,7 @@ struct LevelDBBridgeIteratorTests {
 
         let iter = try db.newIterator()
 
-        iter.seekToFirst()
+        try iter.seekToFirst()
         #expect(iter.key() == key)
     }
 
@@ -179,7 +179,7 @@ struct LevelDBBridgeIteratorTests {
 
         let iter = try db.newIterator()
 
-        iter.seekToFirst()
+        try iter.seekToFirst()
         #expect(iter.value() == value)
     }
 
@@ -197,10 +197,10 @@ struct LevelDBBridgeIteratorTests {
         let iter = try db.newIterator()
 
         var collected: [Data] = []
-        iter.seekToFirst()
+        try iter.seekToFirst()
         while iter.valid() {
             try collected.append(#require(iter.key()))
-            iter.next()
+            try iter.next()
         }
 
         #expect(collected == keys)
@@ -229,10 +229,26 @@ struct LevelDBBridgeIteratorTests {
         #expect(iter.valid() == false)
         #expect(iter.key() == nil)
         #expect(iter.value() == nil)
-        iter.next() // no crash
-        iter.prev() // no crash
-        iter.seekToFirst() // no crash
-        iter.seekToLast() // no crash
+        #expect(throws: NSError.self) { try iter.next() }
+        #expect(throws: NSError.self) { try iter.prev() }
+        #expect(throws: NSError.self) { try iter.seekToFirst() }
+        #expect(throws: NSError.self) { try iter.seekToLast() }
+        #expect(throws: NSError.self) { try iter.seek(Data()) }
+    }
+
+    @Test(.withTemporaryDatabase)
+    func seekThrowsWhenTableFileCannotBeRead() throws {
+        let dbPath = TemporaryDatabaseTrait.Context.dbPath
+        let db = try LevelDBBridge(dbPath: dbPath)
+        defer { db.close() }
+
+        let files = try FileManager.default.contentsOfDirectory(atPath: dbPath)
+        let table = try #require(files.first { $0.hasSuffix(".ldb") })
+        let tableURL = URL(fileURLWithPath: dbPath).appendingPathComponent(table)
+        try FileManager.default.removeItem(at: tableURL)
+
+        let iter = try db.newIterator()
+        #expect(throws: NSError.self) { try iter.seekToFirst() }
     }
 
     @Test(.withEmptyDirectory)
@@ -248,7 +264,7 @@ struct LevelDBBridgeIteratorTests {
 
         let iter = try db.newIterator()
 
-        iter.seekToFirst()
+        try iter.seekToFirst()
         #expect(iter.key() == keys[0])
 
         // Compact the entire database
@@ -257,7 +273,7 @@ struct LevelDBBridgeIteratorTests {
         // Iterator should remain valid and point to the same key
         #expect(iter.valid() == true)
         #expect(iter.key() == keys[0])
-        iter.next()
+        try iter.next()
         #expect(iter.key() == keys[1])
     }
 
@@ -273,7 +289,7 @@ struct LevelDBBridgeIteratorTests {
         let newValue = Data("newValue".utf8)
         try db.put(newKey, newValue)
 
-        iter.seek(newKey)
+        try iter.seek(newKey)
         #expect(iter.valid() == false)
         #expect(db.has(newKey) == true)
     }
@@ -292,7 +308,7 @@ struct LevelDBBridgeIteratorTests {
 
         try db.remove(keyToRemove)
 
-        iter.seek(keyToRemove)
+        try iter.seek(keyToRemove)
         #expect(iter.valid() == true)
         #expect(iter.key() == keyToRemove)
         #expect(db.has(keyToRemove) == false)
@@ -314,7 +330,7 @@ struct LevelDBBridgeIteratorTests {
         #expect(iter1.isDestroyed == true)
 
         // iter2 should still work normally
-        iter2.seekToFirst()
+        try iter2.seekToFirst()
         #expect(iter2.valid() == true)
         #expect(iter2.isDestroyed == false)
     }
@@ -328,7 +344,7 @@ struct LevelDBBridgeIteratorTests {
         try db.put(Data("key".utf8), Data("value".utf8))
 
         let iter = try db.newIterator()
-        iter.seekToFirst()
+        try iter.seekToFirst()
 
         // First destroy
         iter.destroy()
@@ -351,7 +367,7 @@ struct LevelDBBridgeIteratorTests {
         try db.put(Data("key".utf8), Data("value".utf8))
 
         let iter = try db.newIterator()
-        iter.seekToFirst()
+        try iter.seekToFirst()
         #expect(iter.isDestroyed == false)
 
         // Close DB, which destroys the iterator

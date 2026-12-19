@@ -155,7 +155,6 @@ public enum MapArtGenerator {
         report: @Sendable @escaping (MapArtGenerationProgress) -> Void
     ) throws -> [Int64] {
         let iter = try database.makeIterator()
-        iter.moveToFirst()
         defer {
             iter.close()
         }
@@ -165,7 +164,7 @@ public enum MapArtGenerator {
         while ids.count < count {
             try Task.checkCancellation()
             let keyData = LvDBKey.map(currentID).data
-            iter.move(to: keyData)
+            try iter.move(to: keyData)
             if !(iter.isValid && iter.currentKey == keyData) {
                 ids.append(currentID)
                 report(.allocatingMapIDs(allocatedCount: ids.count, totalCount: count))

@@ -293,9 +293,9 @@ struct LevelDBBridgeTests {
         let iter3 = try db.newIterator()
 
         // Position iterators
-        iter1.seekToFirst()
-        iter2.seek(keys[1])
-        iter3.seekToLast()
+        try iter1.seekToFirst()
+        try iter2.seek(keys[1])
+        try iter3.seekToLast()
 
         // Verify iterators are valid
         #expect(iter1.isDestroyed == false)
@@ -350,8 +350,8 @@ struct LevelDBBridgeTests {
         let iter1 = try db.newIterator()
         let iter2 = try db.newIterator()
 
-        iter1.seekToFirst()
-        iter2.seekToFirst()
+        try iter1.seekToFirst()
+        try iter2.seekToFirst()
 
         #expect(iter1.isDestroyed == false)
         #expect(iter2.isDestroyed == false)
@@ -377,7 +377,7 @@ struct LevelDBBridgeTests {
         try db.put(Data("key".utf8), Data("value".utf8))
 
         let iter = try db.newIterator()
-        iter.seekToFirst()
+        try iter.seekToFirst()
 
         // Close destroys the iterator
         db.close()

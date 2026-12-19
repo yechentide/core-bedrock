@@ -16,11 +16,11 @@
 - (nonnull id)initFromIterator:(void * _Nonnull)dbIterator parentDB:(nonnull LevelDBBridge *)parentDB;
 - (void)destroy;
 
-- (void)seekToFirst;
-- (void)seekToLast;
-- (void)seek:(nonnull NSData *)key;
-- (void)next;
-- (void)prev;
+- (BOOL)seekToFirstWithError:(NSError * _Nullable * _Nullable)error NS_SWIFT_NAME(seekToFirst());
+- (BOOL)seekToLastWithError:(NSError * _Nullable * _Nullable)error NS_SWIFT_NAME(seekToLast());
+- (BOOL)seek:(nonnull NSData *)key error:(NSError * _Nullable * _Nullable)error NS_SWIFT_NAME(seek(_:));
+- (BOOL)nextWithError:(NSError * _Nullable * _Nullable)error NS_SWIFT_NAME(next());
+- (BOOL)prevWithError:(NSError * _Nullable * _Nullable)error NS_SWIFT_NAME(prev());
 - (BOOL)valid;
 - (nullable NSData *)key;
 - (nullable NSData *)value;

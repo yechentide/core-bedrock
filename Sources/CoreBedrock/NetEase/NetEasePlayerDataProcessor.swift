@@ -32,10 +32,9 @@ enum NetEasePlayerDataProcessor {
         let iter = try database.makeIterator()
         defer { iter.close() }
         let playerPrefix = Data(NetEaseConstants.playerKeyPrefix.utf8)
-        iter.move(to: playerPrefix)
+        try iter.move(to: playerPrefix)
         while iter.isValid {
             try Task.checkCancellation()
-            defer { iter.moveToNext() }
             // NetEase also stores player_uid_ records and ID mappings under player_.
             // Scan the entire prefix; valid mappings require no transformation.
             guard
@@ -52,6 +51,7 @@ enum NetEasePlayerDataProcessor {
                     try database.putData(fixedData, forKey: key)
                 }
             }
+            try iter.moveToNext()
         }
     }
 }

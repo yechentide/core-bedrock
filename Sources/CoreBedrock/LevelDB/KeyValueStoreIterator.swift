@@ -7,6 +7,8 @@ public import Foundation
 /// Iterator abstraction for traversing key-value store entries.
 /// Wrapping the iterator into a protocol allows tests and SwiftUI previews to supply
 /// lightweight mocks without depending on the Objective-C implementation.
+/// Positioning methods throw on a read failure. An empty result or the end of
+/// iteration is not an error; check `isValid` after moving.
 public protocol KeyValueStoreIterator: Sendable {
     /// Indicates whether the iterator instance has already been closed and its resources released.
     var isClosed: Bool { get }
@@ -24,19 +26,19 @@ public protocol KeyValueStoreIterator: Sendable {
     func close()
 
     /// Moves the iterator to the first key in the database.
-    func moveToFirst()
+    func moveToFirst() throws
 
     /// Moves the iterator to the last key in the database.
-    func moveToLast()
+    func moveToLast() throws
 
     /// Moves the iterator to the first key that is at or after the supplied key.
     ///
     /// - Parameter key: The key to align the iterator with.
-    func move(to key: Data)
+    func move(to key: Data) throws
 
     /// Advances the iterator to the next entry.
-    func moveToNext()
+    func moveToNext() throws
 
     /// Moves the iterator to the previous entry.
-    func moveToPrevious()
+    func moveToPrevious() throws
 }
