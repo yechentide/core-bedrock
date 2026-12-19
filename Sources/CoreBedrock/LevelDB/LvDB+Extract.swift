@@ -38,12 +38,12 @@ public extension KeyValueStore {
         let digpKey = Data("digp".utf8) + keyPrefix
         guard containsKey(digpKey),
               let digpData = try? data(forKey: digpKey),
-              !digpData.isEmpty,
               digpData.count % 8 == 0
         else {
             return keys
         }
 
+        // A zero-length digest still exists; it just has no actor keys.
         keys.append(digpKey)
 
         for i in 0..<digpData.count / 8 {

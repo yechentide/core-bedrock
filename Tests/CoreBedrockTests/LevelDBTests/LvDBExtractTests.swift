@@ -89,6 +89,23 @@ struct ExtractTests {
     }
 
     @Test
+    func getPointerAndActorKeysForEmptyDigest() throws {
+        let dbPath = FileManager.default.temporaryDirectory
+            .appendingPathComponent("test_lvdb_\(UUID().uuidString)")
+            .path
+        defer { try? FileManager.default.removeItem(atPath: dbPath) }
+
+        let db = try LevelDB(dbPath: dbPath, createIfMissing: true)
+        defer { db.close() }
+
+        let digpKey = LvDBKeyFactory.makeDigpKey(x: 0, z: 1, dimension: .overworld)
+        #expect(db.getPointerAndActorKeys(x: 0, z: 1, dimension: .overworld).isEmpty)
+
+        try db.putData(Data(), forKey: digpKey)
+        #expect(db.getPointerAndActorKeys(x: 0, z: 1, dimension: .overworld) == [digpKey])
+    }
+
+    @Test
     func testGetChunkKeys() throws {
         let dbPath = FileManager.default.temporaryDirectory
             .appendingPathComponent("test_lvdb_\(UUID().uuidString)")
