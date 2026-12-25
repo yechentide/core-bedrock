@@ -44,22 +44,17 @@ public extension LevelDB {
 }
 
 extension LevelDB {
-    private static var actorPrefix: Data { Data("actorprefix".utf8) }
+    static var actorPrefix: Data { Data("actorprefix".utf8) }
     /// 12,000 deletes at 21 bytes per record, plus the LevelDB batch header, fit within 256 KiB.
     private static var actorCleanupBatchCount: Int { 12000 }
 
-    private static func collectActorReferences(
+    static func collectActorReferences(
         using iterator: any KeyValueStoreIterator, index: ActorCleanupReferenceIndex
     ) throws {
         try index.populate { insert in
             try Self.visitKeys(withPrefix: Data("digp".utf8), using: iterator) { key in
                 // Scan raw keys so a dimension outside MCDimension still protects its actors.
-                guard key.count == 12 || key.count == 16,
-                      let value = iterator.currentValue,
-                      value.count.isMultiple(of: 8)
-                else {
-                    throw LvDBError.corruption("Cannot read actor digest: \(key.hexString)")
-                }
+                let value = try Self.actorDigestValue(for: key, using: iterator)
 
                 try value.withUnsafeBytes { bytes in
                     for offset in stride(from: 0, to: bytes.count, by: 8) {
@@ -162,7 +157,16 @@ extension LevelDB {
         return data
     }
 
-    private static func visitKeys(
+    static func actorDigestValue(for key: Data, using iterator: any KeyValueStoreIterator) throws -> Data {
+        guard key.count == 12 || key.count == 16,
+              let value = iterator.currentValue, value.count.isMultiple(of: 8) else {
+            throw LvDBError.corruption("Cannot read actor digest: \(key.hexString)")
+        }
+
+        return value
+    }
+
+    static func visitKeys(
         withPrefix prefix: Data, using iterator: any KeyValueStoreIterator, visit: (Data) throws -> Void
     ) throws {
         try iterator.move(to: prefix)
